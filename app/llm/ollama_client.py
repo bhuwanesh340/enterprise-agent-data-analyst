@@ -1,40 +1,50 @@
-"""Local Ollama client wrapper."""
+"""Local Ollama client wrapper backed by langchain-ollama for full LangSmith monitoring."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
 
-@dataclass(slots=True)
+@dataclass
 class OllamaClient:
-    """Minimal HTTP wrapper around the local Ollama API."""
+    """LangChain-backed Ollama wrapper — gives LangSmith token/cost/latency metrics automatically."""
 
     host: str
     model: str
     timeout_seconds: float = 30.0
+    _chat_llm: object = field(default=None, init=False, repr=False)
+
+    def _get_llm(self):
+        """Lazy-init ChatOllama so we don't import langchain at module load time."""
+        if self._chat_llm is None:
+            from langchain_ollama import ChatOllama
+            self._chat_llm = ChatOllama(
+                model=self.model,
+                base_url=self.host,
+            )
+        return self._chat_llm
 
     def generate(self, prompt: str, *, system: str | None = None) -> str:
-        """Generate a single completion from the configured local model."""
+        """Generate a completion via ChatOllama — automatically traced by LangSmith."""
+        from langchain_core.messages import HumanMessage, SystemMessage
 
-        payload: dict[str, object] = {"model": self.model, "prompt": prompt, "stream": False}
+        messages = []
         if system:
-            payload["system"] = system
-        response = httpx.post(
-            f"{self.host.rstrip('/')}/api/generate",
-            json=payload,
-            timeout=self.timeout_seconds,
-        )
-        response.raise_for_status()
-        data = response.json()
-        return str(data.get("response", ""))
+            messages.append(SystemMessage(content=system))
+        messages.append(HumanMessage(content=prompt))
+
+        response = self._get_llm().invoke(messages)
+        return str(response.content)
 
     def is_available(self) -> bool:
-        """Return whether the Ollama service appears reachable."""
-
+        """Return whether the Ollama service is reachable."""
         try:
-            response = httpx.get(f"{self.host.rstrip('/')}/api/tags", timeout=self.timeout_seconds)
+            response = httpx.get(
+                f"{self.host.rstrip('/')}/api/tags",
+                timeout=5.0,
+            )
             return response.is_success
         except httpx.HTTPError:
             return False
