@@ -7,7 +7,7 @@ try:
 except ImportError:  # pragma: no cover - UI runtime dependency
     st = None
 
-from app.services.upload_service import UploadService
+from app.frontend.api_client import FrontendApiClient
 
 
 def render_upload_page() -> None:
@@ -16,19 +16,24 @@ def render_upload_page() -> None:
     if st is None:
         raise RuntimeError("Streamlit is not installed")
 
-    service = UploadService()
+    client = FrontendApiClient()
     st.header("Upload Data")
     uploaded_file = st.file_uploader("Choose a CSV or Parquet file", type=["csv", "parquet"])
     dataset_label = st.text_input("Dataset label", value="")
 
     if uploaded_file is not None and st.button("Upload and discover schema"):
-        result = service.upload_dataset(
-            uploaded_file.name,
-            uploaded_file.getvalue(),
-            label=dataset_label or None,
-        )
+        try:
+            result = client.upload_dataset(
+                uploaded_file.name,
+                uploaded_file.getvalue(),
+                label=dataset_label or None,
+            )
+        except RuntimeError as exc:
+            st.error(f"Upload failed: {exc}")
+            return
+
         st.success("Dataset uploaded successfully")
         st.subheader("Dataset")
-        st.json(result.dataset.model_dump(mode="json"))
+        st.json(result.get("dataset", {}))
         st.subheader("Schema")
-        st.json(result.schema_profile.model_dump(mode="json"))
+        st.json(result.get("schema_profile", {}))

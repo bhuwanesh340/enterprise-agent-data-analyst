@@ -100,16 +100,16 @@
 
 ### Tests for User Story 3
 
-- [ ] T029 [P] [US3] Add integration tests for analysis, chart, and report flow in tests/integration/test_analysis_report_flow.py
-- [ ] T030 [P] [US3] Add unit tests for chart generation and report formatting in tests/unit/test_chart_generation.py and tests/unit/test_report_generation.py
+- [X] T029 [P] [US3] Add integration tests for analysis, chart, and report flow in tests/integration/test_analysis_report_flow.py
+- [X] T030 [P] [US3] Add unit tests for chart generation and report formatting in tests/unit/test_chart_generation.py and tests/unit/test_report_generation.py
 
 ### Implementation for User Story 3
 
-- [ ] T031 [P] [US3] Implement the analysis agent and analysis service in app/agents/analysis_agent.py and app/services/analysis_service.py
-- [ ] T032 [P] [US3] Implement the chart tool and chart service in app/tools/chart_tool.py and app/services/chart_service.py
-- [ ] T033 [US3] Implement the report agent and report service in app/agents/report_agent.py and app/services/report_service.py
-- [ ] T034 [US3] Add report artifact routes in app/api/routes/reports.py
-- [ ] T035 [US3] Build the Streamlit charts and reports pages in app/frontend/pages/charts.py and app/frontend/pages/reports.py
+- [X] T031 [P] [US3] Implement the analysis agent and analysis service in app/agents/analysis_agent.py and app/services/analysis_service.py
+- [X] T032 [P] [US3] Implement the chart tool and chart service in app/tools/chart_tool.py and app/services/chart_service.py
+- [X] T033 [US3] Implement the report agent and report service in app/agents/report_agent.py and app/services/report_service.py
+- [X] T034 [US3] Add report artifact routes in app/api/routes/reports.py
+- [X] T035 [US3] Build the Streamlit charts and reports pages in app/frontend/pages/charts.py and app/frontend/pages/reports.py
 
 **Checkpoint**: At this point, analysis, visualization, and reporting should be independently usable after a successful query
 
@@ -123,15 +123,15 @@
 
 ### Tests for User Story 4
 
-- [ ] T036 [P] [US4] Add integration tests for history, state, and audit retrieval in tests/integration/test_history_audit.py
-- [ ] T037 [P] [US4] Add unit tests for history persistence and audit logging in tests/unit/test_history_storage.py
+- [X] T036 [P] [US4] Add integration tests for history, state, and audit retrieval in tests/integration/test_history_audit.py
+- [X] T037 [P] [US4] Add unit tests for history persistence and audit logging in tests/unit/test_history_storage.py
 
 ### Implementation for User Story 4
 
-- [ ] T038 [P] [US4] Implement the conversation history service in app/services/history_service.py
-- [ ] T039 [P] [US4] Implement state serialization and workflow snapshot helpers in app/services/state_service.py and app/schemas/state.py
-- [ ] T040 [US4] Implement history and audit routes in app/api/routes/history.py
-- [ ] T041 [US4] Add the Streamlit history and audit viewer in app/frontend/pages/history.py
+- [X] T038 [P] [US4] Implement the conversation history service in app/services/history_service.py
+- [X] T039 [P] [US4] Implement state serialization and workflow snapshot helpers in app/services/state_service.py and app/schemas/state.py
+- [X] T040 [US4] Implement history and audit routes in app/api/routes/history.py
+- [X] T041 [US4] Add the Streamlit history and audit viewer in app/frontend/pages/history.py
 
 **Checkpoint**: At this point, prior runs should be traceable and reproducible through stored history and audit records
 
@@ -141,9 +141,9 @@
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T042 [P] Update project documentation and quickstart guidance in README.md and docs/architecture.md
-- [ ] T043 [P] Harden security defaults, path sanitization, and approval gating in app/config/settings.py and app/services/security_service.py
-- [ ] T044 Run the full validation suite, including pytest, Ruff, mypy, and the quickstart checks in specs/enterprise-agentic-ai-analytics-platform/quickstart.md
+- [X] T042 [P] Update project documentation and quickstart guidance in README.md and docs/architecture.md
+- [X] T043 [P] Harden security defaults, path sanitization, and approval gating in app/config/settings.py and app/services/security_service.py
+- [X] T044 Run the full validation suite, including pytest, Ruff, mypy, and the quickstart checks in specs/enterprise-agentic-ai-analytics-platform/quickstart.md
 
 ---
 

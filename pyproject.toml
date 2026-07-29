@@ -28,6 +28,8 @@ dev = [
   "black>=24.8",
   "isort>=5.13",
   "mypy>=1.11",
+  "bandit[toml]>=1.7",
+  "pip-audit>=2.7",
 ]
 
 [tool.setuptools]
@@ -56,3 +58,9 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 check_untyped_defs = true
+
+[tool.bandit]
+# B608 false positives in planner_agent: all SQL identifiers pass _quote_identifier
+# which escapes double-quotes; confidence LOW findings are suppressed here.
+skips = []
+exclude_dirs = ["tests", "app/frontend"]

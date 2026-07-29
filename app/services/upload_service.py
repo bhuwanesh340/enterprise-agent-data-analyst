@@ -9,6 +9,7 @@ from uuid import UUID
 from app.config import Settings, get_settings
 from app.schemas.dataset import DatasetRecord, UploadResponse
 from app.services.schema_service import SchemaService
+from app.services.security_service import assert_allowed_upload_extension, assert_safe_filename, assert_safe_upload_size
 from app.services.storage_service import StorageService, sanitize_filename
 
 
@@ -43,21 +44,14 @@ class UploadService:
     def validate_upload(self, filename: str, content: bytes) -> UploadValidationResult:
         """Validate upload size and file extension."""
 
+        try:
+            assert_safe_filename(filename)
+            assert_allowed_upload_extension(filename)
+            assert_safe_upload_size(content, self.settings.max_upload_mb)
+        except ValueError as exc:
+            return UploadValidationResult(is_valid=False, file_type="unknown", reason=str(exc))
+
         suffix = Path(filename).suffix.lower()
-        if suffix not in _ALLOWED_EXTENSIONS:
-            return UploadValidationResult(
-                is_valid=False,
-                file_type="unknown",
-                reason="Only CSV and Parquet uploads are supported",
-            )
-
-        if len(content) > self.settings.max_upload_mb * 1024 * 1024:
-            return UploadValidationResult(
-                is_valid=False,
-                file_type=suffix.lstrip("."),
-                reason="File exceeds the configured size limit",
-            )
-
         return UploadValidationResult(
             is_valid=True,
             file_type=suffix.lstrip("."),

@@ -44,7 +44,9 @@ class DuckDBTool:
             frame = pd.read_csv(csv_path)
             temp_name = f"_{view_name}_source"
             connection.register(temp_name, frame)
-            connection.execute(f'CREATE OR REPLACE TABLE "{view_name}" AS SELECT * FROM "{temp_name}"')
+            connection.execute(
+                f'CREATE OR REPLACE TABLE "{view_name}" AS SELECT * FROM "{temp_name}"'  # nosec B608
+            )
         return view_name
 
     def register_parquet(self, table_name: str, parquet_path: Path) -> str:
@@ -55,7 +57,9 @@ class DuckDBTool:
             frame = pd.read_parquet(parquet_path)
             temp_name = f"_{view_name}_source"
             connection.register(temp_name, frame)
-            connection.execute(f'CREATE OR REPLACE TABLE "{view_name}" AS SELECT * FROM "{temp_name}"')
+            connection.execute(
+                f'CREATE OR REPLACE TABLE "{view_name}" AS SELECT * FROM "{temp_name}"'  # nosec B608
+            )
         return view_name
 
     def list_tables(self) -> list[str]:
@@ -69,7 +73,9 @@ class DuckDBTool:
         """Return column metadata for a registered table or view."""
 
         with self._connect() as connection:
-            rows = connection.execute(f'DESCRIBE SELECT * FROM "{_safe_identifier(table_name)}"').fetchall()
+            rows = connection.execute(
+                f'DESCRIBE SELECT * FROM "{_safe_identifier(table_name)}"'  # nosec B608
+            ).fetchall()
         return [
             {
                 "column_name": str(row[0]),

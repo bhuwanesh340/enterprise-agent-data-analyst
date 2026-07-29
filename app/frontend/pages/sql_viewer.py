@@ -9,7 +9,7 @@ try:
 except ImportError:  # pragma: no cover - UI runtime dependency
     st = None
 
-from app.services.query_service import QueryService
+from app.frontend.api_client import FrontendApiClient
 
 
 def render_sql_viewer_page() -> None:
@@ -18,7 +18,7 @@ def render_sql_viewer_page() -> None:
     if st is None:
         raise RuntimeError("Streamlit is not installed")
 
-    service = QueryService()
+    client = FrontendApiClient()
     st.header("SQL Viewer")
     dataset_id_text = st.text_input("Dataset ID for SQL preview", value="")
     question = st.text_area("Question for SQL preview", value="Preview the dataset")
@@ -31,11 +31,16 @@ def render_sql_viewer_page() -> None:
             st.error("Enter a valid dataset UUID")
             return
 
-        result = service.run_query(dataset_id, question, limit=int(limit))
+        try:
+            result = client.query_dataset(str(dataset_id), question, int(limit))
+        except RuntimeError as exc:
+            st.error(f"SQL preview failed: {exc}")
+            return
+
         st.subheader("Generated SQL")
-        st.code(result.plan.sql, language="sql")
+        st.code(str(result.get("plan", {}).get("sql", "")), language="sql")
         st.subheader("Validation")
-        st.write(result.validation_status)
-        st.write(result.validation_reason)
+        st.write(str(result.get("validation_status", "unknown")))
+        st.write(str(result.get("validation_reason", "")))
         st.subheader("Result rows")
-        st.json(result.result.model_dump(mode="json"))
+        st.json(result.get("result", {}))

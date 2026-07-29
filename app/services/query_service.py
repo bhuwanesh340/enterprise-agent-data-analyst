@@ -10,6 +10,7 @@ from app.config import Settings, get_settings
 from app.schemas.dataset import DatasetRecord, SchemaProfile
 from app.schemas.query import QueryRequest, QueryResponse, QueryResult
 from app.services.schema_service import SchemaService
+from app.services.security_service import sanitize_question
 from app.services.sql_validation_service import validate_read_only_sql
 from app.tools.duckdb_tool import DuckDBTool
 
@@ -38,6 +39,7 @@ class QueryService:
     def run_query(self, dataset_id: UUID, question: str, *, limit: int = 5) -> QueryResponse:
         """Run a natural-language question against a stored dataset."""
 
+        question = sanitize_question(question)
         dataset = self.schema_service.load_dataset_record(dataset_id)
         schema_profile = self._load_active_schema(dataset)
         plan = self.supervisor_agent.create_plan(question, schema_profile, limit=limit)

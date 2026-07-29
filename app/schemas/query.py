@@ -47,3 +47,4 @@ class QueryResponse(BaseModel):
     validation_status: Literal["validated", "rejected"]
     validation_reason: str
     result: QueryResult
+    request_id: str | None = None

@@ -26,8 +26,10 @@ class SupervisorAgent:
     def create_plan(self, question: str, schema_profile: SchemaProfile, *, limit: int = 5) -> QueryPlan:
         """Produce the final plan consumed by the query service."""
 
-        assert self.planner_agent is not None
-        assert self.sql_agent is not None
+        if self.planner_agent is None:
+            raise RuntimeError("PlannerAgent was not initialised")
+        if self.sql_agent is None:
+            raise RuntimeError("SQLAgent was not initialised")
         plan = self.planner_agent.build_plan(question, schema_profile, limit=limit)
         plan.sql = self.sql_agent.generate_sql(plan, schema_profile)
         return plan
