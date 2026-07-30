@@ -1,0 +1,46 @@
+name: Docker Security
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dockerfile-checks:
+    name: Dockerfile policy checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate non-root runtime users
+        run: |
+          grep -Eiq '^\s*USER\s+' docker/backend/Dockerfile
+          grep -Eiq '^\s*USER\s+' docker/frontend/Dockerfile
+
+  runtime-header-checks:
+    name: Runtime security header checks
+    runs-on: ubuntu-latest
+    needs: dockerfile-checks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start backend and validate security headers
+        run: |
+          docker compose -f docker/compose/docker-compose.yml up -d --build backend
+          trap 'docker compose -f docker/compose/docker-compose.yml down -v' EXIT
+
+          for i in {1..30}; do
+            if curl -fsS -D /tmp/headers.txt http://localhost:8000/health -o /tmp/body.json; then
+              break
+            fi
+            sleep 2
+          done
+
+          grep -iq '^x-content-type-options:' /tmp/headers.txt
+          grep -iq '^x-frame-options:' /tmp/headers.txt
+          grep -iq '^referrer-policy:' /tmp/headers.txt
+          grep -iq '^cross-origin-resource-policy:' /tmp/headers.txt
+          grep -iq '^cross-origin-opener-policy:' /tmp/headers.txt

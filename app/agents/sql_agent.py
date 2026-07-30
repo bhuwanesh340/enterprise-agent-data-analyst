@@ -23,6 +23,10 @@ class SQLAgent:
         if plan.table_name != schema_profile.table_name:
             raise ValueError("Query plan table does not match the active schema")
 
+        # Stats intent uses DuckDB SUMMARIZE — LLMs don't know this syntax; trust planner directly
+        if plan.intent == "stats":
+            return plan.sql.strip().rstrip(";")
+
         if self.llm_client is not None:
             try:
                 return self._llm_sql(plan, schema_profile)
@@ -45,7 +49,11 @@ class SQLAgent:
 
         raw_sql = self.llm_client.generate(prompt, system=self.system_prompt)  # type: ignore[union-attr]
         sql = self._clean_sql(raw_sql)
+        # Reject if LLM didn't produce a SELECT/WITH, or if it dropped the correct table name
+        table_bare = schema_profile.table_name.lower()
         if not sql.upper().startswith(("SELECT", "WITH")):
+            return plan.sql.strip().rstrip(";")
+        if table_bare not in sql.lower():
             return plan.sql.strip().rstrip(";")
         return sql
 

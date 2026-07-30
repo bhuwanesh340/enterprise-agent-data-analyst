@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     ollama_model: str = "gemma3:1b"
     log_level: str = "INFO"
     max_upload_mb: int = 50
+    frontend_origin: str = "http://localhost:5173"
+    allowed_origins: str = "http://localhost:5173,http://localhost:8080"
+    enable_security_headers: bool = True
 
     # ── LangSmith tracing (optional) ──────────────────────────────────────
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")

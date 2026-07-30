@@ -10,20 +10,20 @@ produces analysis/chart/report artifacts, and stores conversation history with a
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Streamlit UI (port 8501)                   │
-│  Upload │ Chat │ SQL Viewer │ Charts │ Reports │ History        │
+│                React + Vite frontend (port 5173)               │
+│   Upload │ Schema │ Query │ Reports │ History                   │
 └───────────────────────┬─────────────────────────────────────────┘
-                        │  HTTP (httpx via FrontendApiClient)
+            │  HTTP (frontend API client)
 ┌───────────────────────▼─────────────────────────────────────────┐
-│                    FastAPI backend (port 8000)                   │
-│  POST /upload   POST /query   POST /reports/generate            │
-│  GET  /schema   GET  /health  GET  /history                     │
+│                    FastAPI backend (port 8000)                 │
+│  POST /upload   POST /query   POST /reports/generate           │
+│  GET  /schema   GET  /health  GET  /history                    │
 └──────┬───────────────┬────────────────┬────────────────┬────────┘
-       │               │                │                │
+    │               │                │                │
   UploadService   QueryService   ReportService    HistoryService
   SchemaService   SQLValidation  AnalysisService  StateService
   StorageService  DuckDBTool     ChartService     AuditService
-       │               │                │                │
+    │               │                │                │
   data/uploads/  data/catalog/   outputs/charts/  outputs/logs/
   data/catalog/  outputs/        outputs/reports/ audit.jsonl
 ```
@@ -81,7 +81,6 @@ app/
 ├── agents/          # PlannerAgent, SQLAgent, SupervisorAgent, AnalysisAgent, ReportAgent
 ├── api/routes/      # FastAPI routers: upload, schema, query, reports, history, health
 ├── config/          # Settings (pydantic-settings, .env loaded)
-├── frontend/        # Streamlit app + pages + FrontendApiClient
 ├── graph/           # LangGraph workflow scaffold
 ├── llm/             # OllamaClient (offline-capable HTTP wrapper)
 ├── prompts/         # Markdown prompt templates per agent
@@ -89,6 +88,11 @@ app/
 ├── services/        # Business logic: upload, schema, query, analysis, chart, report, history, state, audit
 ├── tools/           # DuckDBTool, ChartTool
 └── utils/           # logging, prompt_loader
+
+frontend/
+├── src/             # React routes, feature modules, and API adapters
+├── public/          # Static assets
+└── package.json     # Frontend scripts and dependencies
 
 tests/
 ├── contract/        # FastAPI TestClient HTTP surface tests
@@ -111,8 +115,8 @@ outputs/
   for core upload→query→report path. Ollama client exists but is injected optionally.
 - **DuckDB persisted tables**: uploaded files are registered as permanent DuckDB tables
   (not transient in-memory relations) so queries survive connection restarts.
-- **Streamlit → FastAPI only**: all Streamlit pages call FastAPI over HTTP via
-  FrontendApiClient, ensuring the UI has no direct service import coupling.
+- **React → FastAPI only**: all frontend routes call FastAPI over HTTP via typed
+  API adapters, ensuring the UI has no direct service import coupling.
 - **Append-only audit log**: audit.jsonl is written only via AuditService.record();
   no update or delete methods exist.
 - **Path safety at every boundary**: StorageService._is_within() is called on every

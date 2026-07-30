@@ -1,0 +1,39 @@
+name: Docker Smoke
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Docker compose smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack and smoke test backend/frontend
+        run: |
+          docker compose -f docker/compose/docker-compose.yml up -d --build
+          trap 'docker compose -f docker/compose/docker-compose.yml down -v' EXIT
+
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8000/health > /tmp/backend-health.json; then
+              break
+            fi
+            sleep 2
+          done
+
+          grep -q '"status":"ok"' /tmp/backend-health.json
+
+          for i in {1..30}; do
+            if curl -fsS http://localhost:5173 > /tmp/frontend-index.html; then
+              break
+            fi
+            sleep 2
+          done
+
+          test -s /tmp/frontend-index.html

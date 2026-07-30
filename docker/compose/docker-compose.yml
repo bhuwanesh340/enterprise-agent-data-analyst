@@ -1,0 +1,30 @@
+services:
+  backend:
+    build:
+      context: ../../
+      dockerfile: docker/backend/Dockerfile
+    container_name: ea_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=INFO
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_MODEL=gemma3:1b
+    networks:
+      - app_net
+
+  frontend:
+    build:
+      context: ../../
+      dockerfile: docker/frontend/Dockerfile
+    container_name: ea_frontend
+    ports:
+      - "5173:8080"
+    depends_on:
+      - backend
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge

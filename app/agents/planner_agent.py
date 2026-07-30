@@ -62,7 +62,7 @@ class PlannerAgent:
             dataset_name=schema_profile.table_name,
             table_name=schema_profile.table_name,
             question=question,
-            intent=intent if intent in ("aggregate", "count", "preview", "ranked_preview") else "preview",
+            intent=intent if intent in ("aggregate", "count", "preview", "ranked_preview", "stats", "filter") else "preview",
             target_columns=target_columns,
             sql=sql,
             explanation=explanation,
@@ -91,6 +91,9 @@ class PlannerAgent:
     ) -> str:
         table = _quote_identifier(schema_profile.table_name)
         numeric_columns = [f.name for f in schema_profile.columns if _is_numeric_type(f.data_type)]
+        if intent == "stats":
+            # DuckDB SUMMARIZE gives count/min/max/avg/stddev/q25/q50/q75 per column
+            return f'SUMMARIZE SELECT * FROM "{table}"'
         if intent == "aggregate" and target_columns:
             col = _quote_identifier(target_columns[0])
             return f'SELECT SUM("{col}") AS total_{target_columns[0]} FROM "{table}"'
@@ -112,6 +115,23 @@ class PlannerAgent:
         numeric_columns = [f.name for f in schema_profile.columns if _is_numeric_type(f.data_type)]
         question_lower = question.lower()
         target_column = self._match_column(question_lower, columns)
+        # ── descriptive statistics ────────────────────────────────────────────────────────────────
+        if any(token in question_lower for token in (
+            "statistic", "describe", "summary", "summarize", "distribution",
+            "profile", "min ", "max ", "mean ", "std", "percentile", "quartile",
+        )):
+            sql = f'SUMMARIZE SELECT * FROM "{_quote_identifier(schema_profile.table_name)}"'
+            return QueryPlan(
+                dataset_id=schema_profile.dataset_id,
+                dataset_name=schema_profile.table_name,
+                table_name=schema_profile.table_name,
+                question=question,
+                intent="stats",
+                target_columns=[],
+                sql=sql,
+                explanation="Descriptive statistics via DuckDB SUMMARIZE (fallback).",
+                confidence=0.9,
+            )
         if any(token in question_lower for token in ("total", "sum")):
             measure_column = target_column or self._default_measure_column(columns, numeric_columns)
             sql = f'SELECT SUM("{_quote_identifier(measure_column)}") AS total_{measure_column} FROM "{_quote_identifier(schema_profile.table_name)}"'
@@ -185,7 +205,16 @@ class PlannerAgent:
     @staticmethod
     def _match_column(question_lower: str, columns: list) -> str | None:
         for column in columns:
-            if column.lower() in question_lower:
+            col_lower = column.lower()
+            # exact match: "kms_driven" in question
+            if col_lower in question_lower:
+                return column
+            # word match: "selling_price" → try "selling" and "price" individually
+            parts = col_lower.replace("_", " ").split()
+            if len(parts) > 1 and all(p in question_lower for p in parts):
+                return column
+            # partial: any single meaningful part (>3 chars) found in question
+            if any(len(p) > 3 and p in question_lower for p in parts):
                 return column
         return None
 

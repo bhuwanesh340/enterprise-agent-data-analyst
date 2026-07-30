@@ -23,7 +23,7 @@ class QueryPlan(BaseModel):
     dataset_name: str
     table_name: str
     question: str
-    intent: Literal["aggregate", "count", "preview", "ranked_preview"]
+    intent: Literal["aggregate", "count", "preview", "ranked_preview", "stats", "filter"]
     target_columns: list[str] = Field(default_factory=list)
     sql: str
     explanation: str
